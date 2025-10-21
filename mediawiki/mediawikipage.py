@@ -101,8 +101,8 @@ class MediaWikiPage(object):
         # end __init__
 
     def __repr__(self):
-        """ repr """
-        return self.__str__()
+        """TODO: Implement this function"""
+        pass
 
     def __unicode__(self):
         """ python 2.7 unicode """

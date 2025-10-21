@@ -417,34 +417,46 @@ class MediaWikiPage(object):
             Returns:
                 str: The content of the section
             Note:
-                Returns **None** if section title is not found; only text \
-                between title and next section or sub-section title is returned
+                Returns **None** if section title is not found; only text             between title and next section or sub-section title is returned
             Note:
                 Side effect is to also pull the content which can be slow
             Note:
                 This is a parsing operation and not part of the standard API"""
-        section = "== {0} ==".format(section_title)
-        try:
-            content = self.content
-            index = content.index(section) + len(section)
-
-            # ensure we have the full section header...
-            while True:
-                if content[index + 1] == "=":
-                    index += 1
-                else:
-                    break
-        except ValueError:
+    
+        content = self.content
+        if not content:
             return None
-        except IndexError:
-            pass
-
-        try:
-            next_index = self.content.index("==", index)
-        except ValueError:
-            next_index = len(self.content)
-
-        return self.content[index:next_index].lstrip("=").strip()
+    
+        # Create regex pattern to find the section header
+        # Pattern looks for section headers like "== Section Title ==" with any number of equals signs
+        section_pattern = r'\n(=+)\s*' + re.escape(section_title) + r'\s*=+\n'
+    
+        match = re.search(section_pattern, content, re.IGNORECASE)
+        if not match:
+            return None
+    
+        # Get the position where the section content starts (after the header)
+        section_start = match.end()
+    
+        # Find the next section header at the same level or higher
+        # Count the number of equals signs to determine section level
+        section_level = len(match.group(1))
+    
+        # Look for the next section header that is at the same level or higher
+        # (fewer or equal number of equals signs on each side)
+        next_section_pattern = r'\n(={1,' + str(section_level) + r'})\s*[^=\n]+\s*=+\n'
+    
+        next_match = re.search(next_section_pattern, content[section_start:])
+        if next_match:
+            section_end = section_start + next_match.start()
+        else:
+            # No next section found, go to end of content
+            section_end = len(content)
+    
+        # Extract the section content
+        section_content = content[section_start:section_end].strip()
+    
+        return section_content
 
     def parse_section_links(self, section_title):
         """ Parse all links within a section

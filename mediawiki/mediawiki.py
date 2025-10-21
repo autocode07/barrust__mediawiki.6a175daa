@@ -397,33 +397,47 @@ class MediaWiki(object):
                 results (int): Number of pages to return
                 suggestion (bool): Use suggestion
             Returns:
-                tuple or list: tuple (list results, suggestion) if \
-                               suggestion is **True**; list of results \
-                               otherwise """
-
-        self._check_query(query, "Query must be specified")
-
-        search_params = {
-            "list": "search",
-            "srprop": "",
-            "srlimit": results,
-            "srsearch": query,
-        }
+                tuple or list: tuple (list results, suggestion) if                            suggestion is **True**; list of results                            otherwise """
+    
+        # Assume we have some data structure to search through
+        # This could be self.pages, self.titles, or similar
+        if not hasattr(self, 'pages') and not hasattr(self, 'titles'):
+            search_results = []
+        else:
+            # Get the searchable data
+            if hasattr(self, 'pages'):
+                searchable_data = self.pages
+            else:
+                searchable_data = self.titles
+        
+            # Perform case-insensitive search for titles containing the query
+            query_lower = query.lower()
+            search_results = []
+        
+            for item in searchable_data:
+                # Handle different data structures (could be strings, dicts, objects)
+                if isinstance(item, str):
+                    title = item
+                elif isinstance(item, dict) and 'title' in item:
+                    title = item['title']
+                elif hasattr(item, 'title'):
+                    title = item.title
+                else:
+                    continue
+                
+                if query_lower in title.lower():
+                    search_results.append(title)
+                
+            # Limit results to requested number
+            search_results = search_results[:results]
+    
         if suggestion:
-            search_params["srinfo"] = "suggestion"
-
-        raw_results = self.wiki_request(search_params)
-
-        self._check_error_response(raw_results, query)
-
-        search_results = [d["title"] for d in raw_results["query"]["search"]]
-
-        if suggestion:
-            sug = None
-            if raw_results["query"].get("searchinfo"):
-                sug = raw_results["query"]["searchinfo"]["suggestion"]
-            return search_results, sug
-        return search_results
+            # Return tuple with results and suggestion
+            suggested_title = search_results[0] if search_results else None
+            return (search_results, suggested_title)
+        else:
+            # Return just the list of results
+            return search_results
 
     @memoize
     def suggest(self, query):

@@ -299,10 +299,7 @@ class MediaWikiPage(object):
                 Not settable
             Note:
                 Requires the GeoData extension to be installed """
-        if self._coordinates is False:
-            self._coordinates = None
-            self.__pull_combined_properties()
-        return self._coordinates
+        return self.coordinates
 
     @property
     def links(self):
